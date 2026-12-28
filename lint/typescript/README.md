@@ -6,7 +6,7 @@ Install and usage: see the [repository README](../../README.md#typescript).
 
 - `base` — always. Loads the plugin, enables `no-conditional-object-spread`, sets `correctness` to warn and `eslint/no-unused-vars` to error. No ignores: oxlint drops `ignorePatterns` from an extended object, so keep them in the project config.
 - `backend` — server and CLI projects. Enables `no-raw-hono-request-input` and `static-hono-routes-before-dynamic`.
-- `frontend` — React and browser projects. Enables `no-raw-error-message` and `no-use-effect`.
+- `frontend` — React and browser projects. Enables `no-copy-exclamation-or-dash`, `no-hardcoded-styles`, `no-raw-error-message` and `no-use-effect`.
 - `testing` — overrides for `*.test.ts(x)`. Nothing yet.
 - `fmt` — oxfmt settings: tabs, Markdown ignored. Spread into `oxfmt.config.ts`.
 
@@ -31,6 +31,24 @@ const result: { title?: string } = {};
 if (title !== undefined) result.title = title;
 ```
 
+### no-copy-exclamation-or-dash
+
+Preset: `frontend`. Source: [`src/rules/no-copy-exclamation-or-dash.ts`](src/rules/no-copy-exclamation-or-dash.ts).
+
+Rejects `!` and en or em dashes (`–`, `—`) in JSX text and in the string values of readable attributes: `title`, `placeholder`, `alt`, `label`, `description`, `aria-label`, `aria-description` and `aria-valuetext`. Hyphens, other attributes, expressions such as `{!open && …}` and strings outside JSX remain valid. Exempt paths and lines as described under [no-hardcoded-styles](#exemptions).
+
+#### Why
+
+Exclamation marks make UI copy shout, and dashes stitch two sentences into one. A period or a comma reads calmer and translates better.
+
+```tsx
+<p>Saved!</p>; // violation
+<img alt="Logo — Acme" />; // violation
+
+<p>Saved.</p>;
+<img alt="Acme logo" />;
+```
+
 ### no-direct-db-operations
 
 Preset: none; enable it in an override for route-handler files. Source: [`src/rules/no-direct-db-operations.ts`](src/rules/no-direct-db-operations.ts).
@@ -40,6 +58,49 @@ Rejects direct `.select()`, `.insert()`, `.update()`, `.delete()`, `.execute()`,
 ```ts
 app.get("/:id", () => db.select().from(users)); // violation
 app.get("/:id", (c) => getUser(db, c.req.valid("param").id));
+```
+
+### no-hardcoded-styles
+
+Preset: `frontend`. Source: [`src/rules/no-hardcoded-styles.ts`](src/rules/no-hardcoded-styles.ts).
+
+Rejects hard-coded design values in class strings: hex colors and `rgb()`, `hsl()`, `oklch()`, `oklab()`, `lab()`, `lch()` or `color-mix()` values, Tailwind palette colors such as `bg-orange-500` or `text-white` behind any variant, and arbitrary shadows and radii such as `shadow-[…]` or `rounded-t-[1.4rem]`. Class strings are `className` attributes and string or template arguments of `cn`, `cva`, `clsx` and `twMerge`. Color functions and radii built from `var(--…)` tokens pass, as does `rounded-[inherit]`. Arbitrary shadows never pass: offsets and blur are design values even when the color is a token. Hex colors beside a token still fail.
+
+#### Why
+
+Hard-coded colors, shadows and radii drift from the theme and break dark mode. Theme tokens keep one source of truth.
+
+```tsx
+<div className="md:hover:bg-orange-500/50" />; // violation
+<div className="shadow-[0_1px_2px_var(--border)]" />; // violation
+<div className="bg-[color-mix(in_oklch,var(--muted),#fff_5%)]" />; // violation
+
+<div className="bg-muted text-muted-foreground shadow-sm rounded-[inherit]" />;
+<div className="bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]" />;
+```
+
+#### Exemptions
+
+Generated component libraries such as shadcn's `components/ui` and marketing pages often own their own colors and copy. Turn both style rules off for those paths with an override, and use a disable comment with a reason for a single justified line:
+
+```ts
+export default defineConfig({
+	extends: [base, frontend],
+	overrides: [
+		{
+			files: ["src/components/ui/**", "src/marketing/**"],
+			rules: {
+				"niwoerner/no-hardcoded-styles": "off",
+				"niwoerner/no-copy-exclamation-or-dash": "off",
+			},
+		},
+	],
+});
+```
+
+```tsx
+// oxlint-disable-next-line niwoerner/no-hardcoded-styles -- brand color from the partner's guidelines
+<Logo className="fill-[#1db954]" />
 ```
 
 ### no-raw-hono-request-input

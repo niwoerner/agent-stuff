@@ -13,7 +13,9 @@ Stuff to make agents produce better output.
 | Name                                | Config   | Details                                                             |
 | ----------------------------------- | -------- | ------------------------------------------------------------------- |
 | `no-conditional-object-spread`      | base     | [here](lint/typescript/README.md#no-conditional-object-spread)      |
+| `no-copy-exclamation-or-dash`       | frontend | [here](lint/typescript/README.md#no-copy-exclamation-or-dash)       |
 | `no-direct-db-operations`           | explicit | [here](lint/typescript/README.md#no-direct-db-operations)           |
+| `no-hardcoded-styles`               | frontend | [here](lint/typescript/README.md#no-hardcoded-styles)               |
 | `no-raw-error-message`              | frontend | [here](lint/typescript/README.md#no-raw-error-message)              |
 | `no-raw-hono-request-input`         | backend  | [here](lint/typescript/README.md#no-raw-hono-request-input)         |
 | `no-use-effect`                     | frontend | [here](lint/typescript/README.md#no-use-effect)                     |
